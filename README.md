@@ -19,6 +19,7 @@ does not do.
 - 2 Hours
 - 3 Hours
 - 6 Hours
+- Indefinitely (until Stop, Quit, or the app exits)
 
 ## Install
 

@@ -42,6 +42,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             ("2 Hours", 7200),
             ("3 Hours", 10800),
             ("6 Hours", 21600),
+            ("Indefinitely", 0),
         ]
 
         for (title, seconds) in durations {
@@ -191,17 +192,18 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc func startAwake(_ sender: NSMenuItem) {
         stopAwake()
 
+        // Tag 0 means "Indefinitely": no `-t`, so caffeinate runs until Stop,
+        // Quit, or this app exits.
         let seconds = sender.tag
+        let indefinite = seconds == 0
 
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/caffeinate")
         // `-w <pid>` ties caffeinate to this app's lifetime, so a force-quit,
         // crash or `pkill` cannot leave an orphan keeping the Mac awake.
-        process.arguments = [
-            "-dimu",
-            "-t", "\(seconds)",
-            "-w", "\(ProcessInfo.processInfo.processIdentifier)",
-        ]
+        process.arguments = ["-dimu"]
+            + (indefinite ? [] : ["-t", "\(seconds)"])
+            + ["-w", "\(ProcessInfo.processInfo.processIdentifier)"]
         // Return the UI to Idle whenever caffeinate exits on its own (timeout,
         // killed externally). A deliberate stopAwake() clears
         // caffeinateProcess first, so the identity check makes this a no-op.
@@ -219,12 +221,18 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             return
         }
         caffeinateProcess = process
-        awakeUntil = Date().addingTimeInterval(TimeInterval(seconds))
 
         if let button = statusItem.button {
             button.image = NSImage(systemSymbolName: "cup.and.saucer.fill", accessibilityDescription: "AwakeBar Active")
         }
 
+        // No end time, so no countdown: awakeUntil stays nil and no tick timer runs.
+        if indefinite {
+            timerMenuItem?.title = "Awake: indefinitely"
+            return
+        }
+
+        awakeUntil = Date().addingTimeInterval(TimeInterval(seconds))
         updateTimerDisplay()
         let tick = Timer(timeInterval: 15, repeats: true) { [weak self] _ in
             guard let self = self else { return }
