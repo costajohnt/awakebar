@@ -68,6 +68,10 @@ Note this produces a bare executable, not an installable bundle — use
   survives rebuilds, sign with a stable self-signed identity:
   `CODESIGN_IDENTITY="My Cert" ./install.sh`.
 
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## License
 
 [MIT](LICENSE)
